@@ -1,0 +1,105 @@
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/space-grotesk';
+@import '@fontsource/jetbrains-mono/400.css';
+@import '@fontsource/jetbrains-mono/500.css';
+@import '@fontsource/jetbrains-mono/700.css';
+@import 'tailwindcss';
+
+:root {
+  --bg-canvas: #f4f1f7;
+  --bg-secondary: #cfd0d5;
+  --bg-dark: #07040a;
+  --bg-dark-intro: #151314;
+  --bg-dark-corner: #110f10;
+  --text-primary: #0b090e;
+  --text-white: #faf9fc;
+  --text-muted: #77737d;
+  --accent-purple: #7047ff;
+  --accent-purple-vivid: #6e38f6;
+  --accent-purple-surface: #7d4af7;
+  --track-off: #2c2831;
+
+  --font-sans: 'Inter Variable', 'Inter', system-ui, -apple-system, sans-serif;
+  --font-display: 'Space Grotesk Variable', 'Space Grotesk', 'Inter Variable', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: clip;
+  }
+
+  body {
+    margin: 0;
+    padding: 0;
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    overflow-x: clip;
+  }
+
+  ::selection {
+    background-color: rgba(112, 71, 255, 0.22);
+    color: var(--text-primary);
+  }
+}
+
+.font-sans {
+  font-family: var(--font-sans);
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-mono {
+  font-family: var(--font-mono);
+}
+
+/* Editorial tight display headings */
+.heading-editorial {
+  font-family: var(--font-sans);
+  font-weight: 900;
+  letter-spacing: -0.045em;
+  line-height: 0.92;
+  text-transform: uppercase;
+}
+
+/* Subtle canvas radial gradient matching reference frames */
+.canvas-light-bg {
+  background: radial-gradient(circle at 50% 35%, #f4f1f7 0%, #efecf2 58%, #cfd0d5 100%);
+}
+
+.canvas-dark-intro-bg {
+  background: radial-gradient(circle at 50% 45%, #151314 0%, #110f10 100%);
+}
+
+.canvas-dark-toggle-bg {
+  background: radial-gradient(circle at 50% 50%, #0b0710 0%, #07040a 100%);
+}
+
+.canvas-purple-bg {
+  background: radial-gradient(circle at 50% 35%, #7d4af7 0%, #6f3cf6 100%);
+}
+
+/* Accessible keyboard focus indicator */
+:focus-visible {
+  outline: 2px solid var(--accent-purple);
+  outline-offset: 3px;
+}
+
+/* Reduced motion fallback */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
