@@ -9,13 +9,15 @@ import { useReducedMotion } from './useReducedMotion';
 gsap.registerPlugin(ScrollTrigger);
 ScrollTrigger.config({ ignoreMobileResize: true });
 
-export function useCinematicTimeline(containerRef: React.RefObject<HTMLDivElement | null>) {
+export function useCinematicTimeline(
+  wrapperRef: React.RefObject<HTMLDivElement | null>,
+  stageRef: React.RefObject<HTMLElement | null>,
+  scrollContainerRef: React.RefObject<HTMLDivElement | null>
+) {
   const reducedMotion = useReducedMotion();
   const tlRef = useRef<gsap.core.Timeline | null>(null);
   const stRef = useRef<ScrollTrigger | null>(null);
-  const lastWidthRef = useRef<number>(
-    typeof window !== 'undefined' ? window.innerWidth : 1440
-  );
+  const lastSizeRef = useRef<{ w: number; h: number }>({ w: 0, h: 0 });
   const lastTcBucketRef = useRef<string>('');
 
   const [isComplete, setIsComplete] = useState(reducedMotion);
@@ -24,17 +26,60 @@ export function useCinematicTimeline(containerRef: React.RefObject<HTMLDivElemen
   const [timecode, setTimecode] = useState('00:00:00');
   const [progress, setProgress] = useState(reducedMotion ? 1 : 0);
 
+  // Measure internal scroll container height via ResizeObserver and sync --stage-height
+  useEffect(() => {
+    const scroller = scrollContainerRef.current;
+    if (!scroller) return;
+
+    const updateStageHeight = () => {
+      const h = scroller.clientHeight;
+      const w = scroller.clientWidth;
+      if (h > 0) {
+        scroller.style.setProperty('--stage-height', `${h}px`);
+      }
+      return { w, h };
+    };
+
+    lastSizeRef.current = updateStageHeight();
+
+    let timer: number | undefined;
+    const ro = new ResizeObserver(() => {
+      const prev = lastSizeRef.current;
+      const next = updateStageHeight();
+      if (next.w !== prev.w || Math.abs(next.h - prev.h) > 2) {
+        lastSizeRef.current = next;
+        window.clearTimeout(timer);
+        timer = window.setTimeout(() => {
+          stRef.current?.refresh();
+        }, 180);
+      }
+    });
+
+    ro.observe(scroller);
+    return () => {
+      window.clearTimeout(timer);
+      ro.disconnect();
+    };
+  }, [scrollContainerRef]);
+
   // Build master timeline & single ScrollTrigger inside useGSAP for Strict Mode safety
   useGSAP(
     () => {
-      const root = containerRef.current;
-      if (!root) return;
+      const wrapper = wrapperRef.current;
+      const stage = stageRef.current;
+      const scroller = scrollContainerRef.current;
+      if (!wrapper || !stage || !scroller) return;
 
-      const tl = buildMasterTimeline(root, {
+      // Ensure --stage-height is set before creating ScrollTrigger
+      if (scroller.clientHeight > 0) {
+        scroller.style.setProperty('--stage-height', `${scroller.clientHeight}px`);
+      }
+
+      const tl = buildMasterTimeline(stage, {
         onThemeChange: setTheme,
         onSceneChange: setSceneLabel,
         onProgress: (p, tc) => {
-          const bucket = tc.slice(0, 6); // Throttle React updates to ~1s/10frames
+          const bucket = tc.slice(0, 6);
           if (bucket !== lastTcBucketRef.current) {
             lastTcBucketRef.current = bucket;
             setTimecode(tc);
@@ -56,24 +101,24 @@ export function useCinematicTimeline(containerRef: React.RefObject<HTMLDivElemen
       }
 
       tl.pause(0);
-      const scrollerEl = document.getElementById('app-scroll-container') || undefined;
+      const scrollDistance = () => Math.round((scroller.clientHeight || window.innerHeight) * 9);
+
       stRef.current = ScrollTrigger.create({
-        scroller: scrollerEl,
-        trigger: root,
+        trigger: wrapper,
+        scroller,
+        animation: tl,
         start: 'top top',
-        end: () => `+=${Math.round(window.innerHeight * 9)}`,
-        pin: true,
+        end: () => `+=${scrollDistance()}`,
+        pin: stage,
         pinSpacing: true,
         anticipatePin: 1,
+        scrub: 0.5,
         invalidateOnRefresh: true,
-        scrub: 0.55,
-        animation: tl,
         onUpdate: (self) => {
           setIsComplete(self.progress >= 0.99);
         },
       });
 
-      // Refresh once fonts are ready for accurate text/workflow measurements
       if (document.fonts && document.fonts.ready) {
         document.fonts.ready.then(() => {
           stRef.current?.refresh();
@@ -87,46 +132,15 @@ export function useCinematicTimeline(containerRef: React.RefObject<HTMLDivElemen
         tlRef.current = null;
       };
     },
-    { scope: containerRef, dependencies: [reducedMotion] }
+    { scope: wrapperRef, dependencies: [reducedMotion] }
   );
 
-  // Debounced refresh ONLY on genuine width or orientation changes (ignores mobile address bar height resize)
-  useEffect(() => {
-    let timer: number | undefined;
-    const handleResize = () => {
-      const currentWidth = window.innerWidth;
-      if (currentWidth === lastWidthRef.current) return;
-      lastWidthRef.current = currentWidth;
-      window.clearTimeout(timer);
-      timer = window.setTimeout(() => {
-        ScrollTrigger.refresh();
-      }, 200);
-    };
-    const handleOrientation = () => {
-      window.clearTimeout(timer);
-      timer = window.setTimeout(() => {
-        lastWidthRef.current = window.innerWidth;
-        ScrollTrigger.refresh();
-      }, 250);
-    };
-
-    window.addEventListener('resize', handleResize, { passive: true });
-    window.addEventListener('orientationchange', handleOrientation);
-    return () => {
-      window.clearTimeout(timer);
-      window.removeEventListener('resize', handleResize);
-      window.removeEventListener('orientationchange', handleOrientation);
-    };
-  }, []);
-
   const replay = useCallback(() => {
-    const scroller = document.getElementById('app-scroll-container');
+    const scroller = scrollContainerRef.current;
     if (scroller) {
       scroller.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' });
-    } else {
-      window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' });
     }
-  }, [reducedMotion]);
+  }, [scrollContainerRef, reducedMotion]);
 
   return {
     isComplete,

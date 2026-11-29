@@ -6,18 +6,21 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 gsap.registerPlugin(ScrollTrigger);
 
 /**
- * Smooth scrolling via Lenis bound to .app-scroll-container on non-touch desktop devices.
- * On mobile/touch devices, native touch scrolling inside .app-scroll-container is used
- * so Chrome's address bar remains visible and GSAP ScrollTrigger stays stable.
+ * Smooth scrolling via Lenis bound to the internal scroll container on desktop.
+ * Disabled on mobile/touch devices so native touch scrolling works cleanly
+ * inside .app-scroll-container without fighting ScrollTrigger or Chrome toolbar.
  */
-export function useSmoothScroll(enabled: boolean) {
+export function useSmoothScroll(
+  enabled: boolean,
+  scrollContainerRef: React.RefObject<HTMLDivElement | null>
+) {
   const lenisRef = useRef<Lenis | null>(null);
 
   useEffect(() => {
     const isTouchDevice =
       typeof window !== 'undefined' &&
-      ('ontouchstart' in window || navigator.maxTouchPoints > 0);
-    const wrapper = document.getElementById('app-scroll-container');
+      ('ontouchstart' in window || navigator.maxTouchPoints > 0 || window.innerWidth < 1024);
+    const wrapper = scrollContainerRef.current;
 
     if (!enabled || isTouchDevice || !wrapper) {
       lenisRef.current?.destroy();
@@ -49,7 +52,7 @@ export function useSmoothScroll(enabled: boolean) {
       lenis.destroy();
       lenisRef.current = null;
     };
-  }, [enabled]);
+  }, [enabled, scrollContainerRef]);
 
   return lenisRef;
 }

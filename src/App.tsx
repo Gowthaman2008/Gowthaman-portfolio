@@ -1,4 +1,4 @@
-import { Suspense, lazy } from 'react';
+import { Suspense, lazy, useRef } from 'react';
 import { CinematicExperience } from '@/components/cinematic/CinematicExperience';
 import { Navigation } from '@/components/shared/Navigation';
 import { Footer } from '@/components/shared/Footer';
@@ -36,8 +36,9 @@ const Certifications = lazy(() =>
 );
 
 export function App() {
+  const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const reducedMotion = useReducedMotion();
-  useSmoothScroll(!reducedMotion);
+  useSmoothScroll(!reducedMotion, scrollContainerRef);
 
   const scrollToSection = (id: string) => {
     const el = document.getElementById(id);
@@ -47,17 +48,28 @@ export function App() {
   };
 
   return (
-    <div id="app-scroll-container" className="app-scroll-container">
+    <div
+      id="app-scroll-container"
+      ref={scrollContainerRef}
+      className="app-scroll-container"
+    >
       <div id="top" className="min-h-full bg-[#F4F1F7] text-[#0B090E]">
         <main>
           <CinematicExperience
+            scrollContainerRef={scrollContainerRef}
             onExplorePortfolio={() => scrollToSection('portfolio-content')}
             onContactClick={() => scrollToSection('contact')}
           />
 
           <div id="portfolio-content" className="relative z-40 bg-[#F4F1F7]">
             <Navigation />
-            <Suspense fallback={<div className="py-24 text-center font-mono text-xs text-[#77737D]">Loading...</div>}>
+            <Suspense
+              fallback={
+                <div className="py-24 text-center font-mono text-xs text-[#77737D]">
+                  Loading...
+                </div>
+              }
+            >
               {PORTFOLIO_CONFIG.sectionVisibility.about && <About />}
               {PORTFOLIO_CONFIG.sectionVisibility.services && <Services />}
               {PORTFOLIO_CONFIG.sectionVisibility.technicalStack && <TechnicalStack />}

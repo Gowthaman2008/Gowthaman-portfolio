@@ -339,12 +339,12 @@ export function buildMasterTimeline(
 
   tl.to(
     [q('[data-scene="domain"]'), q('[data-scene="portrait-draw"]')],
-    { opacity: 0, duration: 0.35, ease: EASE.smooth },
+    { opacity: 0, duration: 0.4, ease: EASE.smooth },
     10.05
   );
 
   // ============================================================================
-  // SCENE 07 — INTERACTIVE TOGGLE (10.40s - 12.70s)
+  // SCENE 07 — INTERACTIVE TOGGLE (10.20s - 12.70s) — overlaps Scene 06 exit
   // ============================================================================
   tl.to(
     stageBg || root,
@@ -354,14 +354,14 @@ export function buildMasterTimeline(
       duration: 0.4,
       ease: EASE.smooth,
     },
-    10.35
+    10.15
   );
-  tl.set(q('[data-scene="toggle"]'), { opacity: 1 }, 10.45);
+  tl.set(q('[data-scene="toggle"]'), { opacity: 1 }, 10.2);
   tl.fromTo(
     q('[data-scene="toggle"]'),
     { scale: 0.94, opacity: 0 },
     { scale: 1, opacity: 1, duration: 0.35, ease: EASE.outCrisp },
-    10.45
+    10.2
   );
 
   // Virtual cursor moves in and clicks the toggle
@@ -406,12 +406,12 @@ export function buildMasterTimeline(
   tl.set(q('[data-scene="toggle"]'), { opacity: 0 }, 12.6);
 
   // ============================================================================
-  // SCENE 08 — MY SERVICES (7 SERVICES, 12.70s - 19.80s)
+  // SCENE 08 — MY SERVICES (7 SERVICES, 12.60s - 19.80s)
   // ============================================================================
-  tl.set(q('[data-scene="services"]'), { opacity: 1 }, 12.65);
+  tl.set(q('[data-scene="services"]'), { opacity: 1 }, 12.55);
 
   SERVICES.forEach((_, idx) => {
-    const start = 12.7 + idx * 1.0;
+    const start = 12.65 + idx * 1.0;
     const slide = q(`[data-service-slide="${idx}"]`);
     const underline = slide[0]?.querySelector('[data-service-underline]') as SVGPathElement | null;
 
@@ -435,21 +435,21 @@ export function buildMasterTimeline(
     tl.to(
       slide,
       { opacity: 0, x: -140, filter: blurStr(12), duration: 0.3, ease: EASE.smooth },
-      start + 0.72
+      start + 0.78
     );
   });
 
-  tl.set(q('[data-scene="services"]'), { opacity: 0 }, 19.8);
+  tl.set(q('[data-scene="services"]'), { opacity: 0 }, 19.75);
 
   // ============================================================================
-  // SCENE 09 — HOW I WORK (7 STAGES, 19.80s - 24.80s)
+  // SCENE 09 — HOW I WORK (7 STAGES, 19.55s - 24.80s) — overlaps Service 07 exit
   // ============================================================================
-  tl.set(q('[data-scene="workflow"]'), { opacity: 1 }, 19.8);
+  tl.set(q('[data-scene="workflow"]'), { opacity: 1 }, 19.55);
   tl.fromTo(
     q('[data-scene="workflow"]'),
     { opacity: 0, x: 80 },
     { opacity: 1, x: 0, duration: 0.4, ease: EASE.outCrisp },
-    19.8
+    19.55
   );
 
   const track = q('[data-workflow-track]');
