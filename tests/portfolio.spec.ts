@@ -40,8 +40,11 @@ test.describe('Gowthaman Cinematic Portfolio — Sticky Track & ScrollTrigger Su
       });
       expect(overflow).toBe(false);
 
-      // 3. Verify 0%, 25%, 50%, 75%, 100% scroll progress advances scenes & stays sticky
+      // 3. Verify 0%, 25%, 50%, 75%, 100% scroll progress advances scenes, timestamp & stays sticky
       const distance = vp.height * 8;
+
+      const initialTimecode = await page.locator('.cinematic-stage').innerText();
+      expect(initialTimecode).toContain('00:00:00');
 
       await page.evaluate((y) => {
         document.getElementById('app-scroll-container')?.scrollTo(0, y);
@@ -51,6 +54,7 @@ test.describe('Gowthaman Cinematic Portfolio — Sticky Track & ScrollTrigger Su
         document.querySelector('.cinematic-stage')?.getBoundingClientRect()
       );
       expect(Math.abs(rect25!.top)).toBeLessThanOrEqual(2);
+      await expect(page.locator('.cinematic-stage')).not.toContainText('00:00:00');
 
       await page.evaluate((y) => {
         document.getElementById('app-scroll-container')?.scrollTo(0, y);
@@ -79,11 +83,11 @@ test.describe('Gowthaman Cinematic Portfolio — Sticky Track & ScrollTrigger Su
       await expect(page.getByText('Building ideas into digital reality.')).toBeVisible();
       await expect(page.getByRole('button', { name: 'Explore portfolio' })).toBeVisible();
 
-      // 5. Reverse scroll test back to 20% (Scene 04) and forward to 98%
-      await page.evaluate((y) => {
-        document.getElementById('app-scroll-container')?.scrollTo(0, y);
-      }, Math.round(distance * 0.2));
-      await page.waitForTimeout(300);
+      // 5. Reverse scroll test back to 0% restores 00:00:00 and forward to 98%
+      await page.evaluate(() => {
+        document.getElementById('app-scroll-container')?.scrollTo(0, 0);
+      });
+      await expect(page.locator('.cinematic-stage')).toContainText('00:00:00');
       await page.evaluate((y) => {
         document.getElementById('app-scroll-container')?.scrollTo(0, y);
       }, Math.round(distance * 0.98));
