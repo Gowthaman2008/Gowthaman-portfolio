@@ -33,23 +33,33 @@ test.describe('Gowthaman Cinematic Portfolio — Mobile & Desktop Scroll Suite',
       expect(stageRect).not.toBeNull();
       expect(stageRect!.height).toBeGreaterThanOrEqual(vp.height - 2);
 
-      // 2. Ensure zero horizontal overflow
-      const overflow = await page.evaluate(
-        () => document.documentElement.scrollWidth > window.innerWidth
-      );
+      // 2. Ensure zero horizontal overflow & locked html/body
+      const overflow = await page.evaluate(() => {
+        const scroller = document.getElementById('app-scroll-container');
+        return scroller ? scroller.scrollWidth > scroller.clientWidth : true;
+      });
       expect(overflow).toBe(false);
 
       // 3. Scroll to FinalScene hold (0.97 of pinned stage) to verify FinalScene
-      await page.evaluate(() => window.scrollTo(0, Math.round(window.innerHeight * 9 * 0.97)));
+      await page.evaluate(() => {
+        const scroller = document.getElementById('app-scroll-container');
+        scroller?.scrollTo(0, Math.round(window.innerHeight * 9 * 0.97));
+      });
       await page.waitForTimeout(900);
 
       await expect(page.getByText('Building ideas into digital reality.')).toBeVisible();
       await expect(page.getByRole('button', { name: 'Explore portfolio' })).toBeVisible();
 
       // 4. Reverse scroll test back to Scene 04 and forward again
-      await page.evaluate(() => window.scrollTo(0, Math.round(window.innerHeight * 9 * 0.2)));
+      await page.evaluate(() => {
+        const scroller = document.getElementById('app-scroll-container');
+        scroller?.scrollTo(0, Math.round(window.innerHeight * 9 * 0.2));
+      });
       await page.waitForTimeout(800);
-      await page.evaluate(() => window.scrollTo(0, Math.round(window.innerHeight * 9 * 0.97)));
+      await page.evaluate(() => {
+        const scroller = document.getElementById('app-scroll-container');
+        scroller?.scrollTo(0, Math.round(window.innerHeight * 9 * 0.97));
+      });
       await page.waitForTimeout(800);
       await expect(page.getByText('Building ideas into digital reality.')).toBeVisible();
 
@@ -92,10 +102,10 @@ test.describe('Gowthaman Cinematic Portfolio — Mobile & Desktop Scroll Suite',
     ];
 
     for (const cp of checkpoints) {
-      await page.evaluate(
-        (r) => window.scrollTo(0, Math.round(window.innerHeight * 9 * r)),
-        cp.ratio
-      );
+      await page.evaluate((r) => {
+        const scroller = document.getElementById('app-scroll-container');
+        scroller?.scrollTo(0, Math.round(window.innerHeight * 9 * r));
+      }, cp.ratio);
       await page.waitForTimeout(900);
       await page.screenshot({ path: `tests/screenshots/${cp.name}.png` });
     }
@@ -103,7 +113,11 @@ test.describe('Gowthaman Cinematic Portfolio — Mobile & Desktop Scroll Suite',
     // Verify Replay button scrolls back to top
     await page.getByRole('button', { name: 'Replay introduction' }).click();
     await expect
-      .poll(async () => page.evaluate(() => window.scrollY), { timeout: 4000 })
+      .poll(
+        async () =>
+          page.evaluate(() => document.getElementById('app-scroll-container')?.scrollTop ?? 999),
+        { timeout: 4000 }
+      )
       .toBeLessThan(100);
   });
 });

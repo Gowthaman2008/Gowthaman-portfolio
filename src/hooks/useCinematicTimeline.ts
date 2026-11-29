@@ -56,7 +56,9 @@ export function useCinematicTimeline(containerRef: React.RefObject<HTMLDivElemen
       }
 
       tl.pause(0);
+      const scrollerEl = document.getElementById('app-scroll-container') || undefined;
       stRef.current = ScrollTrigger.create({
+        scroller: scrollerEl,
         trigger: root,
         start: 'top top',
         end: () => `+=${Math.round(window.innerHeight * 9)}`,
@@ -64,7 +66,7 @@ export function useCinematicTimeline(containerRef: React.RefObject<HTMLDivElemen
         pinSpacing: true,
         anticipatePin: 1,
         invalidateOnRefresh: true,
-        scrub: 0.6,
+        scrub: 0.55,
         animation: tl,
         onUpdate: (self) => {
           setIsComplete(self.progress >= 0.99);
@@ -118,7 +120,12 @@ export function useCinematicTimeline(containerRef: React.RefObject<HTMLDivElemen
   }, []);
 
   const replay = useCallback(() => {
-    window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' });
+    const scroller = document.getElementById('app-scroll-container');
+    if (scroller) {
+      scroller.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' });
+    } else {
+      window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' });
+    }
   }, [reducedMotion]);
 
   return {

@@ -6,9 +6,9 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 gsap.registerPlugin(ScrollTrigger);
 
 /**
- * Smooth scrolling via Lenis on non-touch desktop devices.
- * On mobile/touch devices, native touch scrolling is preserved for stability
- * with GSAP ScrollTrigger pinning and browser address-bar transitions.
+ * Smooth scrolling via Lenis bound to .app-scroll-container on non-touch desktop devices.
+ * On mobile/touch devices, native touch scrolling inside .app-scroll-container is used
+ * so Chrome's address bar remains visible and GSAP ScrollTrigger stays stable.
  */
 export function useSmoothScroll(enabled: boolean) {
   const lenisRef = useRef<Lenis | null>(null);
@@ -17,14 +17,18 @@ export function useSmoothScroll(enabled: boolean) {
     const isTouchDevice =
       typeof window !== 'undefined' &&
       ('ontouchstart' in window || navigator.maxTouchPoints > 0);
+    const wrapper = document.getElementById('app-scroll-container');
 
-    if (!enabled || isTouchDevice) {
+    if (!enabled || isTouchDevice || !wrapper) {
       lenisRef.current?.destroy();
       lenisRef.current = null;
       return;
     }
 
+    const content = (wrapper.firstElementChild as HTMLElement) || wrapper;
     const lenis = new Lenis({
+      wrapper,
+      content,
       duration: 1.1,
       easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
       autoRaf: false,

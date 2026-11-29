@@ -1,9 +1,9 @@
-/* Pinned cinematic stage with stable mobile viewport height */
+/* Pinned cinematic stage matching the internal scroll container height */
 .cinematic-stage {
   position: relative;
   width: 100%;
   height: 100vh;
-  height: 100svh;
+  height: 100dvh;
   isolation: isolate;
   overflow: clip;
 }
