@@ -54,7 +54,7 @@ export const PortraitDrawScene: React.FC = () => {
       {/* Portrait SVG Container positioned at bottom center */}
       <div
         data-portrait-stage
-        className="relative w-[112vw] max-w-[460px] sm:w-[82vw] sm:max-w-[500px] md:max-w-[560px] lg:max-w-[600px] aspect-[1122/1402] translate-y-[2%] sm:translate-y-[6%]"
+        className="relative w-[96vw] max-w-[440px] sm:w-[82vw] sm:max-w-[500px] md:max-w-[560px] lg:max-w-[600px] aspect-[1122/1402] translate-y-[2%] sm:translate-y-[6%]"
       >
         <svg
           xmlns="http://www.w3.org/2000/svg"

@@ -21,7 +21,7 @@ export const CinematicExperience: React.FC<CinematicExperienceProps> = ({
     <section
       ref={containerRef}
       aria-label="Cinematic developer introduction"
-      className="relative h-dvh w-full overflow-hidden"
+      className="cinematic-stage"
     >
       {/* Animated Canvas Background */}
       <div

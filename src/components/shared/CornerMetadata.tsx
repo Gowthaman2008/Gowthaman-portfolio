@@ -22,7 +22,7 @@ export const CornerMetadata: React.FC<CornerMetadataProps> = ({
   return (
     <div
       aria-hidden="true"
-      className={`pointer-events-none fixed inset-0 z-40 flex flex-col justify-between p-4 sm:p-6 md:p-8 font-mono text-[10px] sm:text-[11px] tracking-[0.14em] uppercase transition-colors duration-300 ${textColor}`}
+      className={`pointer-events-none absolute inset-0 z-40 flex flex-col justify-between p-4 sm:p-6 md:p-8 font-mono text-[10px] sm:text-[11px] tracking-[0.14em] uppercase transition-colors duration-300 ${textColor}`}
     >
       <div className="flex items-center justify-between gap-4">
         <span className="font-medium">{PORTFOLIO_CONFIG.identity.displayName}®</span>

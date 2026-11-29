@@ -23,7 +23,7 @@ export const ProfessionScene: React.FC = () => {
         </div>
 
         <div data-prof-line-1 className="overflow-visible">
-          <h2 className="heading-editorial text-[clamp(2.25rem,10vw,8.25rem)] text-[#0B090E] whitespace-nowrap">
+          <h2 className="heading-editorial text-[clamp(1.85rem,8.5vw,8.25rem)] text-[#0B090E] whitespace-nowrap">
             FULL STACK
           </h2>
         </div>
@@ -36,7 +36,7 @@ export const ProfessionScene: React.FC = () => {
             Auto layout · H
           </span>
           <div data-prof-line-2 className="overflow-visible">
-            <h2 className="heading-editorial text-[clamp(2.25rem,10vw,8.25rem)] text-[#0B090E] whitespace-nowrap">
+            <h2 className="heading-editorial text-[clamp(1.85rem,8.5vw,8.25rem)] text-[#0B090E] whitespace-nowrap">
               DEVELOPER<span className="text-[#7047FF]">.</span>
             </h2>
           </div>

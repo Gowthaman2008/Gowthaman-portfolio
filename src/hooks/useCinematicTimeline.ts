@@ -7,11 +7,16 @@ import type { CornerTheme } from '@/components/shared/CornerMetadata';
 import { useReducedMotion } from './useReducedMotion';
 
 gsap.registerPlugin(ScrollTrigger);
+ScrollTrigger.config({ ignoreMobileResize: true });
 
 export function useCinematicTimeline(containerRef: React.RefObject<HTMLDivElement | null>) {
   const reducedMotion = useReducedMotion();
   const tlRef = useRef<gsap.core.Timeline | null>(null);
   const stRef = useRef<ScrollTrigger | null>(null);
+  const lastWidthRef = useRef<number>(
+    typeof window !== 'undefined' ? window.innerWidth : 1440
+  );
+  const lastTcBucketRef = useRef<string>('');
 
   const [isComplete, setIsComplete] = useState(reducedMotion);
   const [theme, setTheme] = useState<CornerTheme>(reducedMotion ? 'light' : 'dark');
@@ -19,7 +24,7 @@ export function useCinematicTimeline(containerRef: React.RefObject<HTMLDivElemen
   const [timecode, setTimecode] = useState('00:00:00');
   const [progress, setProgress] = useState(reducedMotion ? 1 : 0);
 
-  // Build master timeline cleanly inside useGSAP for React Strict Mode safety
+  // Build master timeline & single ScrollTrigger inside useGSAP for Strict Mode safety
   useGSAP(
     () => {
       const root = containerRef.current;
@@ -29,8 +34,12 @@ export function useCinematicTimeline(containerRef: React.RefObject<HTMLDivElemen
         onThemeChange: setTheme,
         onSceneChange: setSceneLabel,
         onProgress: (p, tc) => {
-          setProgress(p);
-          setTimecode(tc);
+          const bucket = tc.slice(0, 6); // Throttle React updates to ~1s/10frames
+          if (bucket !== lastTcBucketRef.current) {
+            lastTcBucketRef.current = bucket;
+            setTimecode(tc);
+            setProgress(p);
+          }
         },
         onComplete: () => {
           setIsComplete(true);
@@ -47,20 +56,27 @@ export function useCinematicTimeline(containerRef: React.RefObject<HTMLDivElemen
       }
 
       tl.pause(0);
-      const scrollerEl = document.getElementById('scroll-container') || undefined;
       stRef.current = ScrollTrigger.create({
-        scroller: scrollerEl,
         trigger: root,
         start: 'top top',
-        end: '+=1400%',
+        end: () => `+=${Math.round(window.innerHeight * 9)}`,
         pin: true,
-        scrub: 1.15,
+        pinSpacing: true,
+        anticipatePin: 1,
+        invalidateOnRefresh: true,
+        scrub: 0.6,
         animation: tl,
         onUpdate: (self) => {
           setIsComplete(self.progress >= 0.99);
         },
       });
-      ScrollTrigger.refresh();
+
+      // Refresh once fonts are ready for accurate text/workflow measurements
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(() => {
+          stRef.current?.refresh();
+        });
+      }
 
       return () => {
         stRef.current?.kill();
@@ -72,19 +88,37 @@ export function useCinematicTimeline(containerRef: React.RefObject<HTMLDivElemen
     { scope: containerRef, dependencies: [reducedMotion] }
   );
 
+  // Debounced refresh ONLY on genuine width or orientation changes (ignores mobile address bar height resize)
   useEffect(() => {
-    const onResize = () => ScrollTrigger.refresh();
-    window.addEventListener('resize', onResize, { passive: true });
-    return () => window.removeEventListener('resize', onResize);
+    let timer: number | undefined;
+    const handleResize = () => {
+      const currentWidth = window.innerWidth;
+      if (currentWidth === lastWidthRef.current) return;
+      lastWidthRef.current = currentWidth;
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        ScrollTrigger.refresh();
+      }, 200);
+    };
+    const handleOrientation = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        lastWidthRef.current = window.innerWidth;
+        ScrollTrigger.refresh();
+      }, 250);
+    };
+
+    window.addEventListener('resize', handleResize, { passive: true });
+    window.addEventListener('orientationchange', handleOrientation);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('resize', handleResize);
+      window.removeEventListener('orientationchange', handleOrientation);
+    };
   }, []);
 
   const replay = useCallback(() => {
-    const scroller = document.getElementById('scroll-container');
-    if (scroller) {
-      scroller.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' });
-    } else {
-      window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' });
-    }
+    window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' });
   }, [reducedMotion]);
 
   return {

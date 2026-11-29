@@ -5,38 +5,43 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
 gsap.registerPlugin(ScrollTrigger);
 
+/**
+ * Smooth scrolling via Lenis on non-touch desktop devices.
+ * On mobile/touch devices, native touch scrolling is preserved for stability
+ * with GSAP ScrollTrigger pinning and browser address-bar transitions.
+ */
 export function useSmoothScroll(enabled: boolean) {
   const lenisRef = useRef<Lenis | null>(null);
 
   useEffect(() => {
-    const wrapper = document.getElementById('scroll-container');
-    if (!enabled || !wrapper) {
+    const isTouchDevice =
+      typeof window !== 'undefined' &&
+      ('ontouchstart' in window || navigator.maxTouchPoints > 0);
+
+    if (!enabled || isTouchDevice) {
       lenisRef.current?.destroy();
       lenisRef.current = null;
       return;
     }
 
-    const content = (wrapper.firstElementChild as HTMLElement) || wrapper;
     const lenis = new Lenis({
-      wrapper,
-      content,
-      duration: 1.15,
+      duration: 1.1,
       easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+      autoRaf: false,
       smoothWheel: true,
-      touchMultiplier: 1.5,
     });
 
     lenisRef.current = lenis;
     lenis.on('scroll', ScrollTrigger.update);
 
-    const raf = (time: number) => {
+    const updateLenis = (time: number) => {
       lenis.raf(time * 1000);
     };
-    gsap.ticker.add(raf);
+    gsap.ticker.add(updateLenis);
     gsap.ticker.lagSmoothing(0);
 
     return () => {
-      gsap.ticker.remove(raf);
+      gsap.ticker.remove(updateLenis);
       lenis.destroy();
       lenisRef.current = null;
     };

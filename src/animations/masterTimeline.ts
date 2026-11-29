@@ -25,6 +25,8 @@ export function buildMasterTimeline(
 ): gsap.core.Timeline {
   const q = gsap.utils.selector(root);
   const stageBg = q('[data-cinematic-bg]')[0] as HTMLElement | undefined;
+  const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
+  const blurStr = (px: number) => (isMobile ? 'blur(0px)' : `blur(${px}px)`);
 
   let lastTheme: CornerTheme = 'dark';
   let lastScene = 'INTRO';
@@ -246,7 +248,7 @@ export function buildMasterTimeline(
   );
   tl.fromTo(
     q('[data-identity-name]'),
-    { x: -160, opacity: 0, filter: 'blur(14px)' },
+    { x: -160, opacity: 0, filter: blurStr(14) },
     { x: 0, opacity: 1, filter: 'blur(0px)', duration: 0.55, ease: EASE.outCrisp },
     5.1
   );
@@ -260,7 +262,7 @@ export function buildMasterTimeline(
   // Exit Scene 04 text horizontally
   tl.to(
     q('[data-scene="identity"]'),
-    { x: -120, opacity: 0, filter: 'blur(10px)', duration: 0.4, ease: EASE.smooth },
+    { x: -120, opacity: 0, filter: blurStr(10), duration: 0.4, ease: EASE.smooth },
     6.65
   );
 
@@ -270,19 +272,26 @@ export function buildMasterTimeline(
   tl.set(q('[data-scene="profession"]'), { opacity: 1 }, 7.05);
   tl.to(
     q('[data-portrait-stage]'),
-    { x: '16%', scale: 0.94, duration: 0.6, ease: EASE.outCrisp },
+    {
+      x: isMobile ? '8%' : '16%',
+      y: isMobile ? '12%' : '0%',
+      scale: isMobile ? 0.88 : 0.94,
+      opacity: isMobile ? 0.28 : 1,
+      duration: 0.6,
+      ease: EASE.outCrisp,
+    },
     7.05
   );
 
   tl.fromTo(
     q('[data-prof-line-1]'),
-    { x: 180, opacity: 0, filter: 'blur(16px)' },
+    { x: 180, opacity: 0, filter: blurStr(16) },
     { x: 0, opacity: 1, filter: 'blur(0px)', duration: 0.5, ease: EASE.outCrisp },
     7.1
   );
   tl.fromTo(
     q('[data-prof-line-2]'),
-    { x: -180, opacity: 0, filter: 'blur(16px)' },
+    { x: -180, opacity: 0, filter: blurStr(16) },
     { x: 0, opacity: 1, filter: 'blur(0px)', duration: 0.5, ease: EASE.outCrisp },
     7.2
   );
@@ -294,7 +303,7 @@ export function buildMasterTimeline(
 
   tl.to(
     q('[data-scene="profession"]'),
-    { opacity: 0, x: -100, filter: 'blur(12px)', duration: 0.35, ease: EASE.smooth },
+    { opacity: 0, x: -100, filter: blurStr(12), duration: 0.35, ease: EASE.smooth },
     8.5
   );
 
@@ -304,12 +313,20 @@ export function buildMasterTimeline(
   tl.set(q('[data-scene="domain"]'), { opacity: 1 }, 8.85);
   tl.to(
     q('[data-portrait-stage]'),
-    { x: '0%', scale: 1.04, filter: 'blur(14px)', opacity: 0.85, duration: 0.5, ease: EASE.smooth },
+    {
+      x: '0%',
+      y: '0%',
+      scale: 1.04,
+      filter: isMobile ? 'blur(6px)' : 'blur(14px)',
+      opacity: isMobile ? 0.35 : 0.85,
+      duration: 0.5,
+      ease: EASE.smooth,
+    },
     8.85
   );
   tl.fromTo(
     q('[data-domain-title]'),
-    { scale: 0.9, opacity: 0, filter: 'blur(10px)' },
+    { scale: 0.9, opacity: 0, filter: blurStr(10) },
     { scale: 1, opacity: 1, filter: 'blur(0px)', duration: 0.45, ease: EASE.outCrisp },
     8.9
   );
@@ -400,7 +417,7 @@ export function buildMasterTimeline(
 
     tl.fromTo(
       slide,
-      { opacity: 0, x: 140, filter: 'blur(12px)' },
+      { opacity: 0, x: 140, filter: blurStr(12) },
       { opacity: 1, x: 0, filter: 'blur(0px)', duration: 0.35, ease: EASE.outCrisp },
       start
     );
@@ -417,7 +434,7 @@ export function buildMasterTimeline(
 
     tl.to(
       slide,
-      { opacity: 0, x: -140, filter: 'blur(12px)', duration: 0.3, ease: EASE.smooth },
+      { opacity: 0, x: -140, filter: blurStr(12), duration: 0.3, ease: EASE.smooth },
       start + 0.72
     );
   });
@@ -436,16 +453,24 @@ export function buildMasterTimeline(
   );
 
   const track = q('[data-workflow-track]');
+  const trackEl = track[0] as HTMLElement | undefined;
+
   WORKFLOW_STAGES.forEach((_, idx) => {
     const tStart = 20.0 + idx * 0.65;
     const pill = q(`[data-workflow-pill="${idx}"]`);
+    const stageEl = q(`[data-workflow-stage="${idx}"]`)[0] as HTMLElement | undefined;
     const stepLbl = q(`[data-workflow-step-label="${idx}"]`);
 
-    // Slide track horizontally as stages progress
+    // Center the active workflow pill using its actual rendered width & position
     tl.to(
       track,
       {
-        x: `${-idx * 280}px`,
+        x: () => {
+          if (!stageEl || !trackEl?.parentElement) return -idx * 260;
+          const viewportW = trackEl.parentElement.clientWidth;
+          const stageCenter = stageEl.offsetLeft + stageEl.offsetWidth / 2;
+          return Math.min(0, viewportW / 2 - stageCenter);
+        },
         duration: 0.48,
         ease: EASE.smooth,
       },
@@ -482,7 +507,7 @@ export function buildMasterTimeline(
 
   tl.to(
     q('[data-scene="workflow"]'),
-    { opacity: 0, x: -140, filter: 'blur(10px)', duration: 0.35, ease: EASE.smooth },
+    { opacity: 0, x: -140, filter: blurStr(10), duration: 0.35, ease: EASE.smooth },
     24.45
   );
 
@@ -492,7 +517,7 @@ export function buildMasterTimeline(
   tl.set(q('[data-scene="editorial"]'), { opacity: 1 }, 24.8);
   tl.fromTo(
     q('[data-editorial-name]'),
-    { y: 30, opacity: 0, filter: 'blur(8px)' },
+    { y: 30, opacity: 0, filter: blurStr(8) },
     { y: 0, opacity: 1, filter: 'blur(0px)', duration: 0.4, ease: EASE.outCrisp },
     24.82
   );
@@ -519,14 +544,18 @@ export function buildMasterTimeline(
   const yearCounterEl = q('[data-year-count]')[0] as HTMLElement | undefined;
   if (yearCounterEl) {
     const countObj = { val: 0 };
-    tl.to(
+    tl.fromTo(
       countObj,
+      { val: 0 },
       {
         val: PORTFOLIO_CONFIG.identity.experienceYears,
         duration: 0.5,
         ease: EASE.outCrisp,
         onUpdate: () => {
           yearCounterEl.textContent = String(Math.round(countObj.val));
+        },
+        onComplete: () => {
+          yearCounterEl.textContent = String(PORTFOLIO_CONFIG.identity.experienceYears);
         },
       },
       25.25
@@ -536,12 +565,12 @@ export function buildMasterTimeline(
   // Exit into compact centered FinalScene
   tl.to(
     q('[data-scene="editorial"]'),
-    { opacity: 0, scale: 0.9, filter: 'blur(10px)', duration: 0.4, ease: EASE.smooth },
+    { opacity: 0, scale: 0.9, filter: blurStr(10), duration: 0.4, ease: EASE.smooth },
     26.8
   );
 
   // ============================================================================
-  // SCENE 11 — FINAL CINEMATIC IDENTITY (27.20s - 28.80s)
+  // SCENE 11 — FINAL CINEMATIC IDENTITY (27.20s - 30.20s)
   // ============================================================================
   tl.set(q('[data-scene="final"]'), { opacity: 1 }, 27.15);
   tl.fromTo(
@@ -551,7 +580,7 @@ export function buildMasterTimeline(
       q('[data-final-company]'),
       q('[data-final-domains]'),
     ],
-    { opacity: 0, y: 18, filter: 'blur(6px)' },
+    { opacity: 0, y: 18, filter: blurStr(6) },
     {
       opacity: 1,
       y: 0,
@@ -568,8 +597,9 @@ export function buildMasterTimeline(
   const fullTagline = PORTFOLIO_CONFIG.identity.tagline;
   if (taglineEl) {
     const typeProxy = { len: 0 };
-    tl.to(
+    tl.fromTo(
       typeProxy,
+      { len: 0 },
       {
         len: fullTagline.length,
         duration: 0.9,
@@ -577,9 +607,13 @@ export function buildMasterTimeline(
         onUpdate: () => {
           taglineEl.textContent = fullTagline.slice(0, Math.round(typeProxy.len));
         },
+        onComplete: () => {
+          taglineEl.textContent = fullTagline;
+        },
       },
       27.55
     );
+    tl.set(taglineEl, { textContent: fullTagline }, 28.5);
   }
 
   tl.fromTo(
@@ -588,6 +622,9 @@ export function buildMasterTimeline(
     { opacity: 1, y: 0, duration: 0.4, ease: EASE.outCrisp },
     28.3
   );
+
+  // Hold the final identity cleanly before ScrollTrigger unpins into About
+  tl.to({}, { duration: 1.5 }, 28.7);
 
   return tl;
 }
