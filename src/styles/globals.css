@@ -26,20 +26,23 @@
 
 @layer base {
   html {
+    height: 100%;
     font-family: var(--font-sans);
     background-color: var(--bg-canvas);
     color: var(--text-primary);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    overflow-x: clip;
+    overflow: hidden;
   }
 
-  body {
+  body,
+  #root {
+    height: 100%;
     margin: 0;
     padding: 0;
     background-color: var(--bg-canvas);
     color: var(--text-primary);
-    overflow-x: clip;
+    overflow: hidden;
   }
 
   ::selection {

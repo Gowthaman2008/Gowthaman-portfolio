@@ -26,13 +26,19 @@ test.describe('Gowthaman Cinematic Portfolio (Scroll Mode)', () => {
 
       // Check no horizontal overflow
       const overflow = await page.evaluate(() => {
-        return document.documentElement.scrollWidth > window.innerWidth;
+        const scroller = document.getElementById('scroll-container');
+        return scroller
+          ? scroller.scrollWidth > scroller.clientWidth
+          : document.documentElement.scrollWidth > window.innerWidth;
       });
       expect(overflow).toBe(false);
 
       // Scroll to end of cinematic stage (+=1400%) to verify FinalScene
-      await page.evaluate(() => window.scrollTo(0, window.innerHeight * 14));
-      await page.waitForTimeout(1300);
+      await page.evaluate(() => {
+        const scroller = document.getElementById('scroll-container');
+        scroller?.scrollTo(0, window.innerHeight * 14);
+      });
+      await page.waitForTimeout(1400);
 
       await expect(page.getByText('Building ideas into digital reality.')).toBeVisible();
       await expect(page.getByRole('button', { name: 'Explore portfolio' })).toBeVisible();
@@ -72,8 +78,11 @@ test.describe('Gowthaman Cinematic Portfolio (Scroll Mode)', () => {
     await page.waitForTimeout(400);
 
     // Scroll to Scene 04 (Identity)
-    await page.evaluate(() => window.scrollTo(0, Math.round(window.innerHeight * 14 * 0.21)));
-    await page.waitForTimeout(1300);
+    await page.evaluate(() => {
+      const scroller = document.getElementById('scroll-container');
+      scroller?.scrollTo(0, Math.round(window.innerHeight * 14 * 0.21));
+    });
+    await page.waitForTimeout(1400);
 
     await page.screenshot({ path: 'tests/screenshots/mobile-identity-390x844.png' });
   });

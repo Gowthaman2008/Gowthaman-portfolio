@@ -47,28 +47,33 @@ export function App() {
   };
 
   return (
-    <div id="top" className="min-h-screen bg-[#F4F1F7] text-[#0B090E]">
-      <main>
-        <CinematicExperience
-          onExplorePortfolio={() => scrollToSection('portfolio-content')}
-          onContactClick={() => scrollToSection('contact')}
-        />
+    <div
+      id="scroll-container"
+      className="h-full w-full overflow-y-auto overflow-x-hidden bg-[#F4F1F7] text-[#0B090E]"
+    >
+      <div id="top" className="min-h-full bg-[#F4F1F7] text-[#0B090E]">
+        <main>
+          <CinematicExperience
+            onExplorePortfolio={() => scrollToSection('portfolio-content')}
+            onContactClick={() => scrollToSection('contact')}
+          />
 
-        <div id="portfolio-content" className="relative z-40 bg-[#F4F1F7]">
-          <Navigation />
-          <Suspense fallback={<div className="py-24 text-center font-mono text-xs text-[#77737D]">Loading...</div>}>
-            {PORTFOLIO_CONFIG.sectionVisibility.about && <About />}
-            {PORTFOLIO_CONFIG.sectionVisibility.services && <Services />}
-            {PORTFOLIO_CONFIG.sectionVisibility.technicalStack && <TechnicalStack />}
-            {PORTFOLIO_CONFIG.sectionVisibility.workflow && <Workflow />}
-            {PORTFOLIO_CONFIG.sectionVisibility.company && <Company />}
-            <Projects />
-            <Certifications />
-            {PORTFOLIO_CONFIG.sectionVisibility.contact && <Contact />}
-          </Suspense>
-          <Footer />
-        </div>
-      </main>
+          <div id="portfolio-content" className="relative z-40 bg-[#F4F1F7]">
+            <Navigation />
+            <Suspense fallback={<div className="py-24 text-center font-mono text-xs text-[#77737D]">Loading...</div>}>
+              {PORTFOLIO_CONFIG.sectionVisibility.about && <About />}
+              {PORTFOLIO_CONFIG.sectionVisibility.services && <Services />}
+              {PORTFOLIO_CONFIG.sectionVisibility.technicalStack && <TechnicalStack />}
+              {PORTFOLIO_CONFIG.sectionVisibility.workflow && <Workflow />}
+              {PORTFOLIO_CONFIG.sectionVisibility.company && <Company />}
+              <Projects />
+              <Certifications />
+              {PORTFOLIO_CONFIG.sectionVisibility.contact && <Contact />}
+            </Suspense>
+            <Footer />
+          </div>
+        </main>
+      </div>
     </div>
   );
 }

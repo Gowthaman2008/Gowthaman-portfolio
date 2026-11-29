@@ -9,13 +9,17 @@ export function useSmoothScroll(enabled: boolean) {
   const lenisRef = useRef<Lenis | null>(null);
 
   useEffect(() => {
-    if (!enabled) {
+    const wrapper = document.getElementById('scroll-container');
+    if (!enabled || !wrapper) {
       lenisRef.current?.destroy();
       lenisRef.current = null;
       return;
     }
 
+    const content = (wrapper.firstElementChild as HTMLElement) || wrapper;
     const lenis = new Lenis({
+      wrapper,
+      content,
       duration: 1.15,
       easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
       smoothWheel: true,

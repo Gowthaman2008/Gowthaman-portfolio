@@ -47,7 +47,9 @@ export function useCinematicTimeline(containerRef: React.RefObject<HTMLDivElemen
       }
 
       tl.pause(0);
+      const scrollerEl = document.getElementById('scroll-container') || undefined;
       stRef.current = ScrollTrigger.create({
+        scroller: scrollerEl,
         trigger: root,
         start: 'top top',
         end: '+=1400%',
@@ -77,7 +79,12 @@ export function useCinematicTimeline(containerRef: React.RefObject<HTMLDivElemen
   }, []);
 
   const replay = useCallback(() => {
-    window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' });
+    const scroller = document.getElementById('scroll-container');
+    if (scroller) {
+      scroller.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' });
+    } else {
+      window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' });
+    }
   }, [reducedMotion]);
 
   return {
