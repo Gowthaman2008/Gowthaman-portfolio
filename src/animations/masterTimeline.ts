@@ -108,7 +108,8 @@ export function buildMasterTimeline(
   tl.set(q('[data-scene="intro"]'), { opacity: 1 });
   tl.set(q('[data-scene="hello"]'), { opacity: 1 });
 
-  // Blinking cursor fades out as H appears
+  // Scroll hint & blinking cursor fade out as scrolling begins
+  tl.to(q('[data-intro-scroll-hint]'), { opacity: 0, y: 10, duration: 0.2 }, 0.04);
   tl.to(q('[data-intro-cursor]'), { opacity: 0, duration: 0.25 }, 0.25);
 
   // Reveal HELLO letters progressively

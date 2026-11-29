@@ -1,9 +1,10 @@
 import React from 'react';
+import { ArrowDown } from 'lucide-react';
 
 /**
  * Scene 01 — Cinematic Opening
- * Dark gradient canvas with thin alignment guides and blinking typing cursor
- * that transitions into Scene 02 (HELLO.) as letters are typed.
+ * Dark gradient canvas with thin alignment guides, blinking typing cursor,
+ * and a subtle scroll-down indication that fades out as scrolling begins.
  */
 export const IntroScene: React.FC = () => {
   return (
@@ -29,6 +30,19 @@ export const IntroScene: React.FC = () => {
         className="h-14 sm:h-20 md:h-28 w-[3px] sm:w-1 bg-[#7047FF] animate-cursor-blink"
         aria-hidden="true"
       />
+
+      {/* Subtle Scroll Down Indication */}
+      <div
+        data-intro-scroll-hint
+        className="absolute bottom-8 sm:bottom-10 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2 text-[#FAF9FC]/70"
+      >
+        <span className="font-mono text-[10px] sm:text-[11px] uppercase tracking-[0.22em] whitespace-nowrap">
+          Scroll down
+        </span>
+        <span className="flex h-7 w-7 items-center justify-center rounded-full border border-[#7047FF]/50 bg-[#7047FF]/10 text-[#7047FF] animate-bounce">
+          <ArrowDown className="h-3.5 w-3.5" />
+        </span>
+      </div>
     </div>
   );
 };
