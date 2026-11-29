@@ -16,16 +16,16 @@ export const CinematicExperience: React.FC<CinematicExperienceProps> = ({
   onExplorePortfolio,
   onContactClick,
 }) => {
-  const wrapperRef = useRef<HTMLDivElement | null>(null);
+  const trackRef = useRef<HTMLDivElement | null>(null);
   const stageRef = useRef<HTMLElement | null>(null);
   const { theme, sceneLabel, timecode, replay } = useCinematicTimeline(
-    wrapperRef,
+    trackRef,
     stageRef,
     scrollContainerRef
   );
 
   return (
-    <div ref={wrapperRef} className="cinematic-wrapper">
+    <div ref={trackRef} className="cinematic-scroll-track">
       <section
         ref={stageRef}
         aria-label="Cinematic developer introduction"

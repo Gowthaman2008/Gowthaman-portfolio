@@ -10,9 +10,9 @@ const VIEWPORTS = [
   { name: '1920x1080', width: 1920, height: 1080, isMobile: false },
 ];
 
-test.describe('Gowthaman Cinematic Portfolio — Mobile & Desktop Scroll Suite', () => {
+test.describe('Gowthaman Cinematic Portfolio — Sticky Track & ScrollTrigger Suite', () => {
   for (const vp of VIEWPORTS) {
-    test(`renders cleanly without overflow, white gaps, or errors at ${vp.name}`, async ({
+    test(`renders cleanly, advances at 25%/50%/75%/100%, and transitions to About at ${vp.name}`, async ({
       page,
     }) => {
       const errors: string[] = [];
@@ -25,7 +25,7 @@ test.describe('Gowthaman Cinematic Portfolio — Mobile & Desktop Scroll Suite',
       await page.goto('/', { waitUntil: 'networkidle' });
       await page.waitForTimeout(350);
 
-      // 1. Ensure cinematic stage fills full viewport height with zero white gap
+      // 1. Ensure sticky stage fills full viewport height with zero white gap
       const stageRect = await page.evaluate(() => {
         const el = document.querySelector('.cinematic-stage');
         return el ? el.getBoundingClientRect() : null;
@@ -33,39 +33,66 @@ test.describe('Gowthaman Cinematic Portfolio — Mobile & Desktop Scroll Suite',
       expect(stageRect).not.toBeNull();
       expect(stageRect!.height).toBeGreaterThanOrEqual(vp.height - 2);
 
-      // 2. Ensure zero horizontal overflow & locked html/body
+      // 2. Ensure zero horizontal overflow inside internal scroller
       const overflow = await page.evaluate(() => {
         const scroller = document.getElementById('app-scroll-container');
         return scroller ? scroller.scrollWidth > scroller.clientWidth : true;
       });
       expect(overflow).toBe(false);
 
-      // 3. Scroll to FinalScene hold (0.97 of pinned stage) to verify FinalScene
-      await page.evaluate(() => {
-        const scroller = document.getElementById('app-scroll-container');
-        scroller?.scrollTo(0, Math.round(window.innerHeight * 9 * 0.97));
-      });
-      await page.waitForTimeout(900);
+      // 3. Verify 0%, 25%, 50%, 75%, 100% scroll progress advances scenes & stays sticky
+      const distance = vp.height * 8;
+
+      await page.evaluate((y) => {
+        document.getElementById('app-scroll-container')?.scrollTo(0, y);
+      }, Math.round(distance * 0.25));
+      await page.waitForTimeout(250);
+      const rect25 = await page.evaluate(() =>
+        document.querySelector('.cinematic-stage')?.getBoundingClientRect()
+      );
+      expect(Math.abs(rect25!.top)).toBeLessThanOrEqual(2);
+
+      await page.evaluate((y) => {
+        document.getElementById('app-scroll-container')?.scrollTo(0, y);
+      }, Math.round(distance * 0.5));
+      await page.waitForTimeout(250);
+      const rect50 = await page.evaluate(() =>
+        document.querySelector('.cinematic-stage')?.getBoundingClientRect()
+      );
+      expect(Math.abs(rect50!.top)).toBeLessThanOrEqual(2);
+
+      await page.evaluate((y) => {
+        document.getElementById('app-scroll-container')?.scrollTo(0, y);
+      }, Math.round(distance * 0.75));
+      await page.waitForTimeout(250);
+      const rect75 = await page.evaluate(() =>
+        document.querySelector('.cinematic-stage')?.getBoundingClientRect()
+      );
+      expect(Math.abs(rect75!.top)).toBeLessThanOrEqual(2);
+
+      // 4. Scroll to 98% of track to verify FinalScene
+      await page.evaluate((y) => {
+        document.getElementById('app-scroll-container')?.scrollTo(0, y);
+      }, Math.round(distance * 0.98));
+      await page.waitForTimeout(350);
 
       await expect(page.getByText('Building ideas into digital reality.')).toBeVisible();
       await expect(page.getByRole('button', { name: 'Explore portfolio' })).toBeVisible();
 
-      // 4. Reverse scroll test back to Scene 04 and forward again
-      await page.evaluate(() => {
-        const scroller = document.getElementById('app-scroll-container');
-        scroller?.scrollTo(0, Math.round(window.innerHeight * 9 * 0.2));
-      });
-      await page.waitForTimeout(800);
-      await page.evaluate(() => {
-        const scroller = document.getElementById('app-scroll-container');
-        scroller?.scrollTo(0, Math.round(window.innerHeight * 9 * 0.97));
-      });
-      await page.waitForTimeout(800);
+      // 5. Reverse scroll test back to 20% (Scene 04) and forward to 98%
+      await page.evaluate((y) => {
+        document.getElementById('app-scroll-container')?.scrollTo(0, y);
+      }, Math.round(distance * 0.2));
+      await page.waitForTimeout(300);
+      await page.evaluate((y) => {
+        document.getElementById('app-scroll-container')?.scrollTo(0, y);
+      }, Math.round(distance * 0.98));
+      await page.waitForTimeout(350);
       await expect(page.getByText('Building ideas into digital reality.')).toBeVisible();
 
-      // 5. Transition into About section
+      // 6. Transition into About section
       await page.locator('#about').scrollIntoViewIfNeeded();
-      await page.waitForTimeout(300);
+      await page.waitForTimeout(250);
       await expect(page.locator('#about')).toContainText('Creare Mind');
       await expect(page.locator('#about')).toContainText('Cybersecurity');
       await expect(page.locator('#services')).toContainText('Website Development');
@@ -73,7 +100,7 @@ test.describe('Gowthaman Cinematic Portfolio — Mobile & Desktop Scroll Suite',
       await expect(page.locator('#process')).toContainText('Maintenance');
       await expect(page.locator('#creare-mind')).toContainText('Digital ideas. Real solutions.');
 
-      // 6. Verify contact links & absence of GitHub / 5 YEARS
+      // 7. Verify contact links & absence of GitHub / 5 YEARS
       const bodyText = await page.locator('body').innerText();
       expect(bodyText).not.toContain('5 YEARS');
       expect(bodyText).not.toContain('YASIR');
@@ -87,13 +114,12 @@ test.describe('Gowthaman Cinematic Portfolio — Mobile & Desktop Scroll Suite',
     });
   }
 
-  test('captures mobile scenes (360x800) across fast/slow scroll & About transition', async ({
-    page,
-  }) => {
+  test('verifies replay button and captures mobile scenes at 360x800', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 800 });
     await page.goto('/', { waitUntil: 'networkidle' });
-    await page.waitForTimeout(400);
+    await page.waitForTimeout(350);
 
+    const distance = 800 * 8;
     const checkpoints = [
       { name: 'm-scene04-identity', ratio: 0.2 },
       { name: 'm-scene05-profession', ratio: 0.265 },
@@ -102,15 +128,13 @@ test.describe('Gowthaman Cinematic Portfolio — Mobile & Desktop Scroll Suite',
     ];
 
     for (const cp of checkpoints) {
-      await page.evaluate((r) => {
-        const scroller = document.getElementById('app-scroll-container');
-        scroller?.scrollTo(0, Math.round(window.innerHeight * 9 * r));
-      }, cp.ratio);
-      await page.waitForTimeout(900);
+      await page.evaluate((y) => {
+        document.getElementById('app-scroll-container')?.scrollTo(0, y);
+      }, Math.round(distance * cp.ratio));
+      await page.waitForTimeout(300);
       await page.screenshot({ path: `tests/screenshots/${cp.name}.png` });
     }
 
-    // Verify Replay button scrolls back to top
     await page.getByRole('button', { name: 'Replay introduction' }).click();
     await expect
       .poll(

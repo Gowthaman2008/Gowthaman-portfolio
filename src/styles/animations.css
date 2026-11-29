@@ -1,13 +1,15 @@
-/* Pinned cinematic wrapper & stage matching internal scroll container height */
-.cinematic-wrapper {
+/* Native CSS sticky cinematic track inside .app-scroll-container */
+.cinematic-scroll-track {
   position: relative;
   width: 100%;
+  height: calc(var(--stage-height, 100vh) + var(--scroll-distance, 800vh));
 }
 
 .cinematic-stage {
-  position: relative;
+  position: sticky;
+  top: 0;
   width: 100%;
-  height: var(--stage-height, 100%);
+  height: var(--stage-height, 100vh);
   overflow: hidden;
   isolation: isolate;
 }

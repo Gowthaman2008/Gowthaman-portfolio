@@ -9,8 +9,10 @@ import { useReducedMotion } from './useReducedMotion';
 gsap.registerPlugin(ScrollTrigger);
 ScrollTrigger.config({ ignoreMobileResize: true });
 
+const SCROLL_DISTANCE_MULTIPLIER = 8;
+
 export function useCinematicTimeline(
-  wrapperRef: React.RefObject<HTMLDivElement | null>,
+  trackRef: React.RefObject<HTMLDivElement | null>,
   stageRef: React.RefObject<HTMLElement | null>,
   scrollContainerRef: React.RefObject<HTMLDivElement | null>
 ) {
@@ -26,26 +28,27 @@ export function useCinematicTimeline(
   const [timecode, setTimecode] = useState('00:00:00');
   const [progress, setProgress] = useState(reducedMotion ? 1 : 0);
 
-  // Measure internal scroll container height via ResizeObserver and sync --stage-height
+  // Measure internal scroll container height via ResizeObserver and sync CSS variables
   useEffect(() => {
     const scroller = scrollContainerRef.current;
     if (!scroller) return;
 
-    const updateStageHeight = () => {
+    const updateStageMetrics = () => {
       const h = scroller.clientHeight;
       const w = scroller.clientWidth;
       if (h > 0) {
         scroller.style.setProperty('--stage-height', `${h}px`);
+        scroller.style.setProperty('--scroll-distance', `${h * SCROLL_DISTANCE_MULTIPLIER}px`);
       }
       return { w, h };
     };
 
-    lastSizeRef.current = updateStageHeight();
+    lastSizeRef.current = updateStageMetrics();
 
     let timer: number | undefined;
     const ro = new ResizeObserver(() => {
       const prev = lastSizeRef.current;
-      const next = updateStageHeight();
+      const next = updateStageMetrics();
       if (next.w !== prev.w || Math.abs(next.h - prev.h) > 2) {
         lastSizeRef.current = next;
         window.clearTimeout(timer);
@@ -62,17 +65,20 @@ export function useCinematicTimeline(
     };
   }, [scrollContainerRef]);
 
-  // Build master timeline & single ScrollTrigger inside useGSAP for Strict Mode safety
+  // Build master timeline & connect ScrollTrigger (with native scroll fallback if ST fails)
   useGSAP(
     () => {
-      const wrapper = wrapperRef.current;
+      const track = trackRef.current;
       const stage = stageRef.current;
       const scroller = scrollContainerRef.current;
-      if (!wrapper || !stage || !scroller) return;
+      if (!track || !stage || !scroller) return;
 
-      // Ensure --stage-height is set before creating ScrollTrigger
       if (scroller.clientHeight > 0) {
         scroller.style.setProperty('--stage-height', `${scroller.clientHeight}px`);
+        scroller.style.setProperty(
+          '--scroll-distance',
+          `${scroller.clientHeight * SCROLL_DISTANCE_MULTIPLIER}px`
+        );
       }
 
       const tl = buildMasterTimeline(stage, {
@@ -101,23 +107,56 @@ export function useCinematicTimeline(
       }
 
       tl.pause(0);
-      const scrollDistance = () => Math.round((scroller.clientHeight || window.innerHeight) * 9);
+
+      let fallbackActive = false;
+      let rafId = 0;
+
+      const syncFallbackProgress = () => {
+        rafId = 0;
+        const trackTop = track.getBoundingClientRect().top;
+        const containerTop = scroller.getBoundingClientRect().top;
+        const distance = track.offsetHeight - scroller.clientHeight;
+        if (distance <= 0) return;
+
+        const p = gsap.utils.clamp(0, 1, (containerTop - trackTop) / distance);
+        tl.progress(p);
+        setIsComplete(p >= 0.99);
+      };
+
+      const onNativeScroll = () => {
+        if (fallbackActive) {
+          if (!rafId) {
+            rafId = requestAnimationFrame(syncFallbackProgress);
+          }
+          return;
+        }
+
+        // If ScrollTrigger fails to advance while scroller has scrolled, switch to native fallback
+        const st = stRef.current;
+        if (scroller.scrollTop > 30 && (!st || st.progress === 0)) {
+          st?.kill();
+          stRef.current = null;
+          fallbackActive = true;
+          syncFallbackProgress();
+        }
+      };
 
       stRef.current = ScrollTrigger.create({
-        trigger: wrapper,
+        id: 'cinematic-scroll',
+        trigger: track,
         scroller,
-        animation: tl,
         start: 'top top',
-        end: () => `+=${scrollDistance()}`,
-        pin: stage,
-        pinSpacing: true,
-        anticipatePin: 1,
-        scrub: 0.5,
+        end: 'bottom bottom',
+        animation: tl,
+        scrub: true,
+        pin: false,
         invalidateOnRefresh: true,
         onUpdate: (self) => {
           setIsComplete(self.progress >= 0.99);
         },
       });
+
+      scroller.addEventListener('scroll', onNativeScroll, { passive: true });
 
       if (document.fonts && document.fonts.ready) {
         document.fonts.ready.then(() => {
@@ -126,13 +165,15 @@ export function useCinematicTimeline(
       }
 
       return () => {
+        scroller.removeEventListener('scroll', onNativeScroll);
+        if (rafId) cancelAnimationFrame(rafId);
         stRef.current?.kill();
         stRef.current = null;
         tl.kill();
         tlRef.current = null;
       };
     },
-    { scope: wrapperRef, dependencies: [reducedMotion] }
+    { scope: trackRef, dependencies: [reducedMotion] }
   );
 
   const replay = useCallback(() => {
