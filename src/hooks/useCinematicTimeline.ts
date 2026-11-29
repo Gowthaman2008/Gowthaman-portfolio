@@ -50,9 +50,9 @@ export function useCinematicTimeline(containerRef: React.RefObject<HTMLDivElemen
       stRef.current = ScrollTrigger.create({
         trigger: root,
         start: 'top top',
-        end: '+=520%',
+        end: '+=1400%',
         pin: true,
-        scrub: 0.65,
+        scrub: 1.15,
         animation: tl,
         onUpdate: (self) => {
           setIsComplete(self.progress >= 0.99);
